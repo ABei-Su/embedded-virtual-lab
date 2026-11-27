@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>嵌入式虚拟实验室 · 直流电机转速控制</title>
+<style>
+:root{--blue:#0969da;--ink:#1f2936;--muted:#596875;--line:#d0d7de;--bg:#f6f8fa;--orange:#d4750e;font:14px/1.55 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+
+*{box-sizing:border-box}
+body{margin:0}
+header,main,footer{max-width:1680px;margin:auto;padding:0 clamp(14px,2.5vw,44px)}
+.bar{background:white;border-bottom:1px solid var(--line)}
+header,.row,.head,.actions,.legend,.brand{display:flex;align-items:center;gap:9px}
+.spread,.head,header{justify-content:space-between}
+header{height:58px}
+.brand{font-weight:720;letter-spacing:.02em}
+.logo{background:#173652;color:white;border-radius:7px;padding:5px;width:31px;height:31px}
+.en,.mono,output,.value,code{font-family:Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}
+.en{font-size:11px;letter-spacing:.08em;color:var(--muted)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,2.7vw,39px);letter-spacing:-.04em}
+h2{font-size:17px}
+h3{font-size:14px}
+.intro{padding:26px 0 20px}
+.intro p,small,.hint{color:var(--muted)}
+.pill{font-size:12px;background:#eaf3ff;color:#0758af;border-radius:20px;padding:4px 10px}
+.grid{display:grid;grid-template-columns:minmax(214px, .91fr) minmax(380px,2.45fr) minmax(210px,.91fr);gap:14px;align-items:start}
+.stack{display:grid;gap:14px}
+.card{background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.head{padding:15px 17px;border-bottom:1px solid #e3e7eb}
+.pad{padding:16px}
+.group{padding:15px 16px;border-top:1px solid #e3e7eb}
+.field+.field{margin-top:15px}
+.field label,.field .row{font-weight:600}
+.ends{display:flex;justify-content:space-between;color:#6c7885;font:11px Consolas,monospace}
+.field output{color:#075dbf;background:#edf5ff;padding:1px 7px;border-radius:4px;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--blue);margin:8px 0 3px;cursor:pointer;height:19px}
+input[type=number],select{border:1px solid var(--line);border-radius:5px;background:white;color:var(--ink);padding:4px;font:inherit}
+input[type=number]{width:70px;font-family:Consolas,monospace}
+button{background:white;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--ink);font:inherit;cursor:pointer}
+button:hover:enabled{background:#f0f6fc;border-color:#8cabc8}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #83baff;outline-offset:2px}
+button:disabled{opacity:.48;cursor:default}
+.primary,.primary:hover:enabled{background:var(--blue);color:white;border-color:var(--blue)}
+.actions{flex-wrap:wrap}
+.actions button{flex:1;white-space:nowrap}
+.wide{width:100%;margin-top:9px}
+.active,#dist.on{color:#924900;background:#fff4df;border-color:#dba35d}
+.toggle{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.toggle input{accent-color:var(--blue);width:17px;height:17px}
+.scope .head{border:0}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.status:before{content:"";border-radius:50%;background:#919da8;width:7px;height:7px}
+.running:before{background:#188454}
+.legend{flex-wrap:wrap;font-size:12px;color:var(--muted);padding:0 17px 7px;gap:14px}
+.key{display:inline-block;width:17px;border-top:3px solid var(--blue);margin-right:5px;vertical-align:middle}
+.dash{border-top:2px dashed #697784}
+.orange{border-color:var(--orange)}
+.plot{height:310px;position:relative;margin:0 5px}
+canvas{display:block;width:100%;height:100%}
+.scopefoot{padding:9px 15px;border-top:1px solid #e5e8eb;flex-wrap:wrap}
+.scopefoot button,.tools button{font-size:12px}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.metric{padding:13px 8px;border-right:1px solid #e1e6eb}
+.metric:last-child{border:0}
+.metric small{display:block;font-size:11px}
+.value{font-size:clamp(16px,1.6vw,26px);font-weight:600;letter-spacing:-.045em}
+.preset{width:100%;display:block;text-align:left;padding:11px 12px;margin-bottom:8px}
+.preset strong{display:block}
+.preset small{font:12px Consolas,monospace}
+.preset.sel{background:#edf5ff;border-color:#76aeef;box-shadow:inset 3px 0 var(--blue)}
+.note{background:#f6f8fa;padding:10px;border-radius:6px;font-size:12px}
+.tools{display:flex;gap:7px;flex-wrap:wrap}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.options small,aside small{display:block}
+.options select{margin-left:4px}
+.raw{color:var(--blue)}
+.filtered{color:#167456}
+.theory{margin:18px 0}
+.theorybody{display:grid;grid-template-columns:1.2fr 1fr;gap:26px}
+.formula{background:#f6f8fa;padding:10px;margin:6px 0;border-radius:5px;line-height:1.8}
+.hint,ol{font-size:13px}
+ol{margin:5px 0;padding-left:20px}
+footer{padding-bottom:20px;color:var(--muted);font-size:12px}
+textarea{width:100%;min-height:140px;margin:8px 0;font:13px/1.55 Consolas,monospace}
+dialog{border:1px solid var(--line);border-radius:10px;width:min(520px,94vw);color:var(--ink)}
+dialog::backdrop{background:#17263666}
+#score{font:600 26px Consolas,monospace;color:var(--blue)}
+#msg{min-height:1.5em;font-size:12px;color:var(--muted)}
+@media (max-width:1080px){
+.grid{grid-template-columns:220px minmax(0,1fr)}
+aside{grid-column:1/-1;grid-template-columns:1fr 1fr}
+}
+@media (max-width:720px){
+header .en,.intro .pill{display:none}
+.grid,.theorybody,aside{display:grid;grid-template-columns:minmax(0,1fr)}
+.intro{padding:16px 0}
+.plot{height:265px}
+.metrics{grid-template-columns:repeat(3,1fr)}
+.metric{border-bottom:1px solid #eee}
+.options{grid-template-columns:1fr}
+.pad,.group{padding:13px}
+.value{font-size:21px}
+.grid,.stack{gap:10px}
+}
+/* Instrument surfaces and high-contrast dark palette */
+:root{--surface:#fff;--soft:#f1f5f9;--tint:#edf5ff;--grid:#dde5ed;--plot:#0969da;--amber:#a45209;--accent:#075dbf;--shadow:0 3px 12px #182d4610;color-scheme:light}
+:root[data-dark]{--surface:#17212c;--soft:#202f40;--tint:#203956;--bg:#101821;--ink:#edf4fa;--muted:#bbc8d7;--line:#526477;--grid:#394858;--plot:#72b5ff;--amber:#ffc07c;--accent:#99caff;--orange:#ffa451;color-scheme:dark}
+body{background:var(--bg);color:var(--ink)}.bar,.card,dialog,button,input[type=number],select,#pname{background:var(--surface);color:var(--ink)}
+.card{border-radius:13px;box-shadow:var(--shadow)}.head,.group,.scopefoot,.metric{border-color:var(--grid)}.head{padding:16px 18px}.grid,.stack{gap:16px}
+h1{line-height:1.18;margin:6px 0 8px}.track{font-weight:600;color:var(--accent);letter-spacing:.06em}.theme-label,.scopefoot label{font-size:12px}
+.note,.formula,.loadResult,.diagram{background:var(--soft)}.pill,.preset.sel,.field output{background:var(--tint);color:var(--accent)}
+button:hover:enabled{background:var(--tint);border-color:var(--plot)}button:active:enabled{transform:translateY(1px)}.primary,.primary:hover:enabled{background:#0969da;color:white}button:disabled{opacity:.48}
+#dist{color:var(--amber);border-color:var(--amber)}#dist.on{opacity:1;background:var(--soft)}.ends,.filtered{color:var(--muted)}.raw,#score{color:var(--accent)}
+input[type=range]{appearance:none;background:transparent;height:24px;touch-action:pan-y;margin:6px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{appearance:none;height:17px;width:17px;margin-top:-6px;border-radius:50%;background:var(--blue);border:2px solid white;box-shadow:0 0 0 1px #477aaf}
+input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:var(--line)}input[type=range]::-moz-range-thumb{background:var(--blue);border:2px solid white;border-radius:50%}
+input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 5px #0969da35}.rail{position:relative}.bubble{position:absolute;bottom:22px;transform:translateX(-50%);background:#174c81;color:white;font:12px/20px Consolas,monospace;padding:0 5px;border-radius:5px;pointer-events:none;display:none}.rail:focus-within .bubble,.rail:active .bubble{display:block}
+.loadControl,.saved{margin-top:14px}.legend{gap:5px}.legend button{font-size:12px;border-color:transparent;padding:3px 7px}.legend [aria-pressed=false]{text-decoration:line-through;color:var(--muted)}.key{border-color:var(--plot)}.dash{border-color:var(--muted)}.orange{border-color:var(--orange)}
+#probe{position:absolute;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 9px;box-shadow:var(--shadow);font:12px/1.55 Consolas,monospace;white-space:pre-line}
+.loadResult,.diagram{padding:12px 16px;border-top:1px solid var(--grid)}.loadResult p{font-size:13px;color:var(--muted)}.saved{border-top:1px solid var(--line);padding-top:12px}.saved select,.saved .tools{margin-top:6px}#pname{min-width:0;width:65%;border:1px solid var(--line);border-radius:5px;padding:5px}#plist{max-width:100%}
+.diagram svg{display:block;width:min(780px,100%);margin:auto}.blocks{fill:var(--surface);stroke:var(--line)}.note p+p{margin-top:7px}
+.scope:fullscreen,.scope.fullFallback{display:flex;flex-direction:column;background:var(--surface);border-radius:0}.scope:fullscreen .plot,.scope.fullFallback .plot{flex:1}.fullFallback{position:fixed;inset:0;z-index:10}
+#sweepResult:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}figure{margin:0;padding:5px;border:1px solid var(--line);border-radius:6px;font-size:11px}figure svg{width:100%;height:60px}kbd{border:1px solid var(--line);border-radius:4px;padding:1px 4px}.term{cursor:help;border-bottom:1px dashed var(--muted)}#guideDone{color:var(--accent)}footer{flex-wrap:wrap}.note strong{color:var(--accent)}
+@media(max-width:720px){.scopefoot{gap:6px}.diagram{overflow-x:auto}.diagram svg{min-width:520px}.grid,.stack{gap:12px}.theme-label{white-space:nowrap}.legend button{padding:5px}.intro{align-items:flex-start}}
+.runbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;margin-bottom:16px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.presetDock,.runActions,#official{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.presetDock{gap:12px}.runbar .preset{width:auto;margin:0;font-size:13px;padding:7px 10px}.runActions button{white-space:nowrap;min-height:36px}.runActions #dist{width:132px;margin:0}.runActions .actions{flex-wrap:nowrap}.preset.sel{border-color:var(--plot);font-weight:650}.metric:nth-child(1) .value,.metric:nth-child(4) .value,.metric:nth-child(5) .value{color:var(--accent)}.metric{padding:14px 10px}.scope{border-top:3px solid var(--plot)}.bandKey,.loadKey{display:inline-block;width:15px;height:9px;border-radius:2px;margin:0 5px;background:#288c6738;border:1px solid #338a68}.loadKey{background:#d4750e30;border-color:var(--amber)}#plotAlert,#inputNotice{padding:6px 14px;color:var(--amber);background:var(--soft);font-size:12px}
+input:is([type=range],[type=checkbox]):enabled:hover{outline:1px solid var(--line);outline-offset:2px}input:is([type=range],[type=checkbox]):enabled:active{outline:2px solid var(--plot)}input:disabled{opacity:.5;cursor:default}.toggle input{cursor:pointer}.rail input:focus-visible,.toggle input:focus-visible{outline:3px solid var(--plot)}
+textarea,.loadResult,.formula,.note{color:var(--ink)}textarea{background:var(--surface);border:1px solid var(--line)}.field .bubble{background:var(--accent);color:var(--surface)}.loadControl{margin-top:0}#dist.on{border-color:var(--amber);color:var(--amber)}.scopefoot .mono{min-width:11ch}
+@media(max-width:720px){.runbar{padding:10px;gap:10px}.presetDock strong{width:100%}.runActions{display:grid;grid-template-columns:auto auto;gap:6px;width:100%}.runActions #dist{width:100%;grid-column:1/-1}.runbar .preset{padding:7px;font-size:12px}.runbar #official{gap:4px}.metric{min-width:0}.runbar .actions button{padding:6px 7px}}
+</style></head>
+<body>
+<div class="bar"><header><div class="brand"><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l3-8 5 15 3-9 2 2h4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>嵌入式虚拟实验室 <span class="en">/ EMBEDDED VIRTUAL LAB</span></div><span class="en">StudyHack · 2026</span><label class="theme-label">外观 <select id="theme"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></header></div>
+<main><section class="intro row spread"><div><small class="track">StudyHack 学习科研赛道　/　机魂社新生培训</small><h1>直流电机转速控制台</h1><p>选择预设或调节 PID，观察转速、电流与负载恢复。</p></div><span class="pill">24 V 直流电机</span></section>
+<div class="runbar"><div class="presetDock"><strong>预设实验</strong><div id="official"></div></div><div class="runActions"><div class="actions"><button class="primary" id="start">▶ 启动</button><button id="stop" disabled>暂停</button><button id="reset">复位</button></div><button id="stepOnce" >单步 +100 ms</button><button class="wide" id="dist" disabled>施加负载扰动</button></div></div>
+<div class="grid">
+<section class="card"><div class="head"><h2>控制面板</h2><span class="en">CONTROL</span></div><div class="pad field"><div class="row spread"><label for="target">目标转速</label><span><input id="num" type="number" aria-label="目标转速数值" min="0" max="3000" step="50" value="1500"> <small>RPM</small></span></div><input id="target" type="range" min="0" max="3000" step="50" value="1500"><div class="ends"><span>0</span><span>3000 RPM</span></div></div><div id="gains" class="group"></div><small id="inputNotice" role="status" hidden></small>
+<div class="group"><div class="field loadControl"><div class="row spread"><label for="torque">扰动强度</label><span><input id="torqueNum" type="number" min=".01" max=".12" step=".01" value=".04" aria-label="扰动强度数值"> N·m</span></div><input id="torque" type="range" min=".01" max=".12" step=".01" value=".04"><div class="ends"><span>0.01</span><span>0.12 N·m</span></div></div><small>由顶部「施加负载扰动」加载 2.5 s，转速轴自动放大。</small></div>
+<div class="group"><label class="toggle">编码器测量噪声<input id="noise" type="checkbox"></label><small>在反馈读数中叠加 ±6 RPM 噪声。</small></div></section>
+<div class="stack"><section class="card scope"><div class="head"><h2>实时波形</h2><span id="status" class="status">待启动 · 预演</span></div><div class="legend"><button aria-pressed="true" data-series="1"><i class="key"></i>实际转速</button><button aria-pressed="true" data-series="2"><i class="key dash"></i>目标转速</button><button aria-pressed="true" data-series="3"><i class="key orange"></i>电流</button><span><i class="bandKey"></i>目标 ±2%</span><span><i class="loadKey"></i>负载区间</span></div><p id="plotAlert" role="status" hidden></p><div class="plot"><canvas id="plot" aria-label="所选时间窗的实际转速、目标转速与电流"></canvas><output id="probe" hidden></output></div><div class="scopefoot row spread"><span id="time" class="mono">t = 0.00 s</span><label>时间窗 <select id="window"><option>5</option><option selected>10</option><option>30</option></select> s</label><label>倍速 <select id="speed"><option value=".5">0.5×</option><option selected>1</option><option>2</option></select></label><button id="full">全屏</button><button id="zoom" aria-pressed="false">放大目标附近</button></div></section>
+<section class="card"><div class="head"><h2>运行读数</h2><small>最近一次参数或目标变化起算</small></div><div class="metrics" id="metrics"></div><div class="loadResult"><h3>扰动测量</h3><p id="loadResult">施加负载后显示最低转速、相对加载前的跌幅，以及卸载后的回带时间。</p></div></section>
+<section class="card"><div class="head"><h2>实验工具</h2><span class="en">TOOLKIT</span></div><div class="pad options"><div><label>目标信号 <select id="signal"><option value="step">阶跃</option><option value="ramp">斜坡</option><option value="sine">正弦</option></select></label><small id="signalHint">一步到达设定值，观察超调与调节时间。</small></div><div><h3>比例增益扫掠</h3><button id="sweep">运行五档 Kp</button><small>固定 Ki、Kd、惯量和前馈，各做 5 秒无噪声阶跃。</small></div><div id="sweepResult" hidden></div><div><label>负载惯量 <select id="inertia"><option value=".5">空载 · 0.5J</option><option value="1" selected>额定 · J</option><option value="3">大惯量 · 3J</option></select></label><small>比较同一组参数带动不同惯量时的响应。</small></div><div><label class="toggle">速度前馈<input type="checkbox" id="ff"></label><small>按空载平衡电压提前补偿反电动势与摩擦。</small></div><div><h3>编码器滤波对照</h3><span class="raw mono" id="raw">0.0</span> → <span class="filtered mono" id="lp">0.0</span> RPM<small>左为原始采样，右为 80 ms 低通显示值。</small></div><div><h3>实验数据</h3><div class="tools"><button id="csv">存 CSV</button><button id="png">存 PNG</button><button id="record">实验记录</button></div><small>导出最近 10 秒采样或保存当前观察。</small></div></div></section>
+</div>
+<aside class="stack"><section class="card"><div class="head"><h2>预设观察笔记</h2><span class="en">PRESETS</span></div><div class="pad" id="presets"><div class="note" id="desc"></div><div class="saved"><h3>我的参数组</h3><div class="tools"><input id="pname" maxlength="28" placeholder="参数组名称" aria-label="参数组名称"><button id="saveP">保存</button></div><select id="plist" aria-label="已保存的参数组"></select><div class="tools"><button id="useP">调用</button><button id="delP">删除</button></div><small id="saveMsg" role="status"></small></div></div></section>
+<section class="card"><div class="head"><h2>调参挑战</h2></div><div class="pad"><h3>快速稳定在 1500 RPM</h3><p class="hint">超调 ≤ 5%，调节时间 &lt; 2 s，稳态误差绝对值 ≤ 5 RPM。</p><div id="score">— / 100</div><p id="verdict" class="hint" aria-live="polite">用当前参数从静止运行 5 秒后评分。</p><button id="challenge" class="wide">开始挑战</button></div></section>
+</aside></div>
+<section class="card theory"><div class="head"><h2>实验原理与操作指南</h2></div><div class="pad theorybody"><div><h3>电机与控制律</h3><div class="formula"><code>L di/dt = V − Ri − Kₑω<br>J dω/dt = Kₜi − Bω − T<sub>L</sub><br>V = clip(Kp·e + Ki·∫e dt + Kd·LPF(de/dt) + Vff, 0, 24)</code></div><p class="hint">R = 1.2 Ω，L = 0.01 H，Kₑ = Kₜ = 0.05（SI），J = 0.002 kg·m²，B = 0.0002 N·m·s/rad。模型用 rad/s，控制误差 e 用 RPM。控制周期 10 ms，积分子步长 1 ms。</p></div><div><h3>新生四步实验</h3><label class="toggle">实验指导模式<input id="guide" type="checkbox"></label><ol id="guideList"><li>选 P-only，放大目标附近，观察持续纹波与有符号的平均偏差。</li><li>选 PI，悬停在第一个波峰，读出峰值；一秒后观察平均误差是否趋零。</li><li>选 PID，记下超调和进入绿色误差带的时间。只把 Kd 调零，复位、启动，在相同起点比较。</li><li>稳定后施加 0.04 N·m 负载，读出最低转速。复位后在同一时刻改加 0.12 N·m，比较跌幅和回带时间。</li></ol><strong id="guideDone" hidden>✓ 四步实验已完成</strong><p class="hint">稳态误差取最近 1 秒的目标减实测均值。调节时间取最后一次进入 ±2% 带的时刻，带内连续 0.5 秒才显示，越界即撤回。</p></div></div><div class="diagram"><svg viewBox="0 0 700 155" role="img" aria-label="速度负反馈系统，负载转矩从电机端注入"><defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><g stroke="currentColor" fill="none" marker-end="url(#arr)"><path d="M65 73h38"/><path d="M159 73h36"/><path d="M340 73h30"/><path d="M454 73h33"/><path d="M576 73h40"/><path d="M647 87v46H132v-32"/><path d="M532 28v25"/></g><g class="blocks"><rect x="8" y="55" width="58" height="36" rx="6"/><circle cx="132" cy="73" r="23"/><rect x="198" y="48" width="142" height="50" rx="6"/><rect x="372" y="55" width="82" height="36" rx="6"/><rect x="490" y="55" width="86" height="36" rx="6"/></g><g text-anchor="middle" fill="currentColor" font-size="14"><text x="37" y="78">目标</text><text x="132" y="78">Σ</text><text x="112" y="108">−</text><text x="269" y="69">PID 控制器</text><text id="diagramGain" x="269" y="88" font-size="11"></text><text x="413" y="78">驱动电压</text><text x="533" y="78">直流电机</text><text x="647" y="78">实际转速</text><text x="532" y="21">负载扰动</text><text x="400" y="128">编码器负反馈</text></g></svg></div></section></main><footer class="row spread"><span>作者 · 机魂社培训导师　/　单文件离线运行</span><span><kbd>Space</kbd> 启停　<kbd>R</kbd> 复位　<kbd>D</kbd> 扰动</span></footer>
+<dialog id="report"><h2>实验记录</h2><textarea id="reportText" readonly aria-label="可复制的实验记录"></textarea><div class="actions"><button id="copy" class="primary">复制记录</button><button id="close">关闭</button></div><p id="msg" role="status"></p></dialog>
+<script>
+'use strict';
+// 空载平衡 V=(Ke+RB/Kt)ω，24 V 对应 4182 RPM，3000 RPM 约需 17.22 V。
+// 按下面的控制周期、欧拉子步及限幅核算额定惯量的 0→1500 RPM：
+// P=2.2 的连续线性直觉会低估采样与饱和效应。离散模型有持续纹波，约 1486~1521 RPM，
+// 最近一秒平均误差小且随相位变化，不能把峰峰值当静差。PI(.03,.15,0) 超调 6.31%。
+// PID(.60,1,.003) 正超调约 0%，约 0.39 s 进入 2% 带。同 Kp/Ki 去 D 有约 0.37% 超调。
+// 三组曲线差异来自整组参数；测量显示滤波不进入反馈控制回路。
+const dt = 0.01, rpm = 30 / Math.PI;
+const R = 1.2, L = 0.01, Ke = 0.05, Kt = 0.05, J = 0.002, B = 0.0002;
+const busVoltage = 24, substep = 0.001, derivativeTau = 0.015;
+function motor(p, k = 1) {
+ return {w: 0, i: 0, I: 0, d: 0, last: 0, p, k};
+}
+// 每个控制周期计算一次位置式 PID，按误差方向决定是否累加积分。
+function tick(m, reference, load = 0, noise = 0, feedforward = false) {
+ const error = reference - (m.w * rpm + noise);
+ const [kp, ki, kd] = m.p;
+ const slope = (error - m.last) / dt;
+ m.d += (slope - m.d) * dt / (derivativeTau + dt);
+ m.last = error;
+ const equilibriumVoltage = reference / rpm * (Ke + R * B / Kt);
+ const nextIntegral = m.I + ki * error * dt;
+ const command = kp * error + nextIntegral + kd * m.d + (feedforward ? equilibriumVoltage : 0);
+ const windingUp = (command > busVoltage && error > 0) || (command < 0 && error < 0);
+ if (!windingUp) m.I = nextIntegral;
+ const voltage = Math.max(0, Math.min(busVoltage, command));
+ // 端电压保持 10 ms；每个 1 ms 子步用同一旧状态计算电流和角速度的增量。
+ for (let j = 0; j < 10; j++) {
+  const di = (voltage - R * m.i - Ke * m.w) / L;
+  const dw = (Kt * m.i - B * m.w - load) / (J * m.k);
+  m.i += di * substep;
+  m.w += dw * substep;
+ }
+ return [m.w * rpm, m.i, voltage];
+}
+const $=id=>document.getElementById(id);
+const presets=[
+ {name:'P-only · 观察振荡',p:[2.2,0,0],note:'高比例增益叠加采样延迟和输出限幅，转速在目标附近来回摆动。放大后可辨认纹波，平均偏差随取样窗口略变。'},
+ {name:'PI · 消除静差',p:[.03,.15,0],note:'积分逐步补足维持转速所需的电压。转速先超过目标约 6.3%，再回到 1500 RPM。'},
+ {name:'PID · 抑制超调',p:[.6,1,.003],note:'滤波微分抑制快速变化，配合重新整定的比例与积分，约 0.39 秒进入误差带。去掉微分重跑，可见小幅过冲。'}
+];
+const labels=['Kp · 比例','Ki · 积分','Kd · 微分'],digits=[2,2,3];
+let params=presets[2].p.slice(),target=1500,plant=motor(params);
+let running=false,preview=true,zoom=false,steps=0,loadEnd=0,filtered=0,measurement=0;
+let history=new Array(1001),count=0,cursor=0,dirty=true,challenge=false;
+let stats,previewRows=[],lastStamp=null,carry=0;
+function rows(){return Array.from({length:count},(_,j)=>history[(cursor-count+j+1001)%1001])}
+// 主环滚出的 10 ms 采样进入归档，使 30 秒视窗保持连续。
+const archive=new Array(2000);
+let archived=0,archivePos=0,span=10,rate=1,strength=.04,trial=null,hover=null;
+let signalStart=0,signalBase=0;
+const visible=[false,true,true,true];
+// 同一显示窗复用采样引用数组；暂停、移动光标时直接读取缓存。
+const plotSamples=[];
+let plotCacheStep=-1,plotCacheSpan=0;
+function visibleRows(){
+ if(plotCacheStep===steps&&plotCacheSpan===span)return plotSamples;
+ const total=Math.min(span*100+1,count+archived);
+ const recent=Math.min(total,count),older=total-recent;
+ plotSamples.length=total;
+ for(let i=0;i<older;i++)plotSamples[i]=archive[(archivePos-older+i+archive.length)%archive.length];
+ for(let i=0;i<recent;i++)plotSamples[older+i]=history[(cursor-recent+i+history.length)%history.length];
+ plotCacheStep=steps;plotCacheSpan=span;
+ return plotSamples;
+}
+function append(row){
+ if(count===history.length){archive[archivePos]=history[cursor];archivePos=(archivePos+1)%2000;archived=Math.min(2000,archived+1)}
+ history[cursor]=row;cursor=(cursor+1)%1001;count=Math.min(1001,count+1)}
+function freshStats(prev=plant.w*rpm){
+ stats={start:steps,amplitude:Math.abs(target-prev),dir:Math.sign(target-prev),peak:0,entry:null,errors:new Float64Array(100),n:0,sum:0};
+}
+function readings(){
+ const s=stats,mean=s.n>=100?s.sum/100:null;
+ if($('signal').value!=='step')return {mean,over:null,settle:null};
+ return {mean,over:s.amplitude>.01?100*s.peak/s.amplitude:null,settle:s.entry!==null&&steps-s.entry>=50?(s.entry-s.start)/100:null}
+}
+function observe(y,reference=target){
+ const s=stats,e=reference-y;
+ s.peak=Math.max(s.peak,-e*s.dir);
+ if(Math.abs(e)<=Math.max(.5,.02*Math.abs(target)))s.entry??=steps;else s.entry=null;
+ const n=s.n%100;s.sum+=e-s.errors[n];s.errors[n]=e;s.n++;
+}
+function format(v,n){return Number.isFinite(v)?v.toFixed(n):'—'}
+function abortChallenge(){if(challenge){challenge=false;$('verdict').textContent='条件已改变，请重新开始挑战。';$('score').textContent='— / 100'}}
+function changed(){
+ if(trial && trial.recovery===null)trial.conditionsChanged=true;
+ abortChallenge();freshStats();dirty=true;if(preview)makePreview()
+}
+function referenceAt(t,base=signalBase){
+ const mode=$('signal').value;
+ if(mode==='ramp')return base+(target-base)*Math.min(1,t/3);
+ if(mode==='sine')return target*(.5+.5*Math.sin(2*Math.PI*t/4-Math.PI/2));
+ return target;
+}
+function makePreview(){
+ const m=motor(params,+$('inertia').value);previewRows=[[0,0,referenceAt(0,0),0,0,0,0,0]];
+ for(let j=1;j<=span*100;j++){const ref=referenceAt((j-1)/100,0);let [y,i,v]=tick(m,ref,0,0,$('ff').checked);previewRows.push([j/100,y,ref,i,0,v,y,y])}
+}
+// 负载以控制周期计时。暂停同时冻结加载计数和恢复计时。
+function advance(){
+ const load = steps < loadEnd ? strength : 0;
+ const feedbackNoise = measurement - plant.w * rpm;
+ const ref=referenceAt((steps-signalStart)/100);
+ const [y,i,v] = tick(plant,ref,load,feedbackNoise,$('ff').checked);
+ measurement = y + ($('noise').checked ? (Math.random()*2-1)*6 : 0);
+ filtered += (measurement-filtered)*dt/(.08+dt);
+ steps++;observe(measurement,ref);append([steps/100,y,ref,i,load,v,measurement,filtered]);
+ if(trial){
+  if(load){trial.min=Math.min(trial.min,y)}
+  else if(trial.recovery===null){
+   if(Math.abs(y-ref)<=Math.max(.5,Math.abs(ref)*.02)){
+    trial.entry??=Math.abs(trial.lastY-trial.lastRef)<=Math.max(.5,Math.abs(trial.lastRef)*.02)&&steps===loadEnd+1?loadEnd:steps;
+    if(steps-trial.entry>=50)trial.recovery=(trial.entry-loadEnd)/100;
+   }else trial.entry=null;
+  }
+  trial.lastY=y;trial.lastRef=ref
+ }
+ if(challenge&&steps>=500){
+  const {mean,over,settle}=readings(),points=(v,lim,max)=>v<=lim?max:Math.max(0,Math.min(max-1,Math.round(max*(2-v/lim))));
+  const score=points(Math.abs(mean),5,30)+points(over,5,35)+(settle===null?0:settle>=2?Math.min(34,points(settle,2,35)):35);
+  $('score').textContent=score+' / 100';$('verdict').textContent=score===100?'三项目标全部达成。':Math.abs(mean)>5?'静差偏大，观察积分能否补足电压。':over>5?'峰值偏高，试着减弱积分或调整微分。':'进入误差带偏慢，试着提高比例增益。';challenge=false
+ }
+}
+function controls(){
+ $('stepOnce').disabled=running;$('start').disabled=running;$('stop').disabled=!running;
+ $('dist').disabled=!running||steps<loadEnd;$('dist').classList.toggle('on',steps<loadEnd);
+ $('dist').textContent=steps<loadEnd?'扰动中 · '+((loadEnd-steps)/100).toFixed(1)+' s':'施加负载扰动';
+ $('status').textContent=running?'运行中':preview?'待启动 · 参数预演':steps?'已暂停':'待启动';
+ $('status').classList.toggle('running',running);
+}
+function start(){preview=false;running=true;lastStamp=null;controls();dirty=true}
+function stop(){running=false;lastStamp=null;carry=0;controls();dirty=true}
+function reset(){
+ plotCacheStep=-1;axisTime=0;axisLow=undefined;axisMoving=false;$('plotAlert').hidden=true;
+ abortChallenge();stop();preview=false;plant=motor(params,+$('inertia').value);steps=0;measurement=filtered=0;loadEnd=0;count=cursor=archived=archivePos=signalStart=signalBase=0;trial=null;hover=null;
+ freshStats();append([0,0,referenceAt(0),0,0,0,0,0]);controls();dirty=true
+}
+function gainUI(){
+ params.forEach((p,j)=>{$('k'+j).value=p;$('v'+j).value=p.toFixed(digits[j])});
+ document.querySelectorAll('.preset').forEach((b,j)=>{
+  const selected=presets[j].p.every((v,i)=>params[i]===v);
+  b.classList.toggle('sel',selected);b.setAttribute('aria-pressed',selected)
+ });
+ const match=presets.find(a=>a.p.every((v,i)=>params[i]===v));$('desc').textContent=match?match.note:'自定义参数。每次只调一项，复位再启动，可比较相同起点的响应。';
+ if(match){
+ const i=presets.indexOf(match);
+ const cues=['放大后读波峰、波谷，再比较最近一秒的均值。','记下第一次峰值，再观察稳态误差趋零的过程。','固定 Kp 和 Ki，仅将 Kd 调零，复位后比较峰值。'];
+ const questions=['为什么平均偏差很小，瞬时转速仍在摆动？','转速首次到达目标时，积分为什么还会继续推高转速？','为什么微分能抑制峰值，却对测量噪声敏感？'];
+ $('desc').replaceChildren();
+ for(const [label,body] of [['原理',match.note],['观察',cues[i]],['思考',questions[i]]]){
+ const p=document.createElement('p'),b=document.createElement('strong');b.textContent=label+'　';p.append(b,body);$('desc').append(p)}
+ }
+ $('diagramGain').textContent='Kp '+params[0]+' / Ki '+params[1]+' / Kd '+params[2];
+ paintRails()
+}
+labels.forEach((name,j)=>{
+ const box=document.createElement('div');box.className='field';const max=[3,8,.2][j],step=[.01,.05,.001][j];
+ box.innerHTML='<div class="row spread"><label for="k'+j+'">'+name+'</label><output id="v'+j+'"></output></div><input type="range" id="k'+j+'" min="0" max="'+max+'" step="'+step+'"><div class="ends"><span>0</span><span>'+max+'</span></div>';
+ $('gains').append(box);$('k'+j).oninput=e=>{params[j]=+e.target.value;if(j===1&&!params[1])plant.I=0;gainUI();changed()}
+});
+function targetUI(v){target=v;$('target').value=v;$('num').value=v}
+$('target').oninput=e=>{targetUI(+e.target.value);changed()};
+function baseline(){$('signal').value='step';signalHint();$('noise').checked=$('ff').checked=false;$('inertia').value='1';targetUI(1500)}
+presets.forEach((p,j)=>{const b=document.createElement('button');b.className='preset';
+ b.textContent=p.name;b.title='从静止启动 · Kp / Ki / Kd = '+p.p.join(' / ');
+ b.onclick=()=>{baseline();params=p.p.slice();gainUI();reset();start()};$('official').append(b)
+});
+$('start').onclick=start;$('stop').onclick=stop;$('reset').onclick=reset;
+$('dist').onclick=()=>{
+ abortChallenge();loadEnd=steps+250;const y=plant.w*rpm;
+ trial={base:y,min:y,targetAtLoad:target,entry:null,recovery:null,lastY:y,lastRef:target};
+ zoom=true;zoomLabel();dirty=true;controls()
+};
+$('inertia').onchange=()=>{plant.k=+$('inertia').value;changed()};$('noise').onchange=changed;$('ff').onchange=changed;
+function zoomLabel(){$('zoom').setAttribute('aria-pressed',zoom);$('zoom').textContent=zoom?'恢复全幅':'放大目标附近';dirty=true}
+$('zoom').onclick=()=>{zoom=!zoom;zoomLabel()};
+$('challenge').onclick=()=>{baseline();reset();challenge=true;$('score').textContent='— / 100';$('verdict').textContent='评分中，额定惯量、无噪声，从静止运行 5 秒。';start()};
+['转速 / RPM','电流 / A','静差 / RPM','超调 / %','调节 / s'].forEach((s,j)=>{const d=document.createElement('div');d.className='metric';d.innerHTML='<small>'+s+'</small><span class="value" id="m'+j+'">—</span>';$('metrics').append(d)});
+// 显示轴独立于模型。局部放大使用短时平滑插值，读数始终来自原始采样。
+let axisLow,axisHigh,axisTime=0,axisMoving=false,lastPaint=-Infinity;
+function draw(){
+ const canvas=$('plot'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ if(!w||!h)return;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+ const dark=document.documentElement.hasAttribute('data-dark');
+ const bg=dark?'#17212c':'white',muted=dark?'#bbc8d7':'#536575',amber=dark?'#ffc07c':'#a25508',blue=dark?'#72b5ff':'#0969da';
+ const g=canvas.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=bg;g.fillRect(0,0,w,h);
+ const data=preview?previewRows:visibleRows(),left=48,right=w-43,top=27,bottom=h-29;
+ const end=Math.max(span,preview?span:steps/100),begin=end-span;
+ let maxY=100,minY=0,maxA=.5,minA=0;
+ for(const a of data){maxY=Math.max(maxY,a[1],a[2]);minY=Math.min(minY,a[1]);maxA=Math.max(maxA,a[3]);minA=Math.min(minA,a[3])}
+ // 先检查样本，再计算坐标；异常提示不参与反馈控制。
+ const alert=$('plotAlert'),invalid=!Number.isFinite(maxY+minY+maxA+minA);
+ const unusual=maxY>6000||minY< -1500||maxA>45||minA< -45;
+ alert.hidden=!invalid&&!unusual;
+ if(!alert.hidden)alert.textContent=invalid?'采样含非有限数值，已停止绘制本帧。请复位并检查参数。':'响应超出观察范围，请检查增益、目标和负载。';
+ if(invalid){$('probe').hidden=true;return}
+ function rounded(n){const unit=10**Math.floor(Math.log10(Math.max(.001,n)));return Math.ceil(n/unit*2)/2*unit}
+ maxY=rounded(maxY*1.06);minY=-rounded(-minY);maxA=rounded(maxA*1.04);minA=-rounded(-minA);
+ if(zoom){const focusLoad=trial&&target===trial.targetAtLoad&&$('signal').value==='step';
+ const center=focusLoad?trial.base:referenceAt((steps-signalStart)/100);
+ const band=focusLoad?Math.max(8,Math.min(3000,Math.abs(trial.base-trial.min)*1.4)):Math.max(30,target*.02);
+ maxY=center+band;minY=center-band}
+ const now=performance.now(), blend=axisTime?1-Math.exp(-Math.max(1,now-axisTime)/55):1;
+ axisTime=now;
+ if(axisLow===undefined){axisLow=minY;axisHigh=maxY}
+ axisLow+=(minY-axisLow)*blend;axisHigh+=(maxY-axisHigh)*blend;
+ axisMoving=Math.abs(axisLow-minY)+Math.abs(axisHigh-maxY)>.08;
+ if(!axisMoving){axisLow=minY;axisHigh=maxY}
+ minY=axisLow;maxY=axisHigh;
+ const x=t=>left+(t-begin)/span*(right-left),y=v=>bottom-(v-minY)/(maxY-minY)*(bottom-top),amp=v=>bottom-(v-minA)/(maxA-minA)*(bottom-top);
+ g.font='11px Consolas, monospace';g.textAlign='left';g.fillStyle=muted;g.fillText('RPM',8,16);g.fillStyle=amber;g.fillText('A',right+7,16);
+ g.lineWidth=1;g.strokeStyle=dark?'#394858':'#e3e8ee';
+ for(let j=0;j<=5;j++){const f=j/5,yy=bottom-f*(bottom-top),xx=left+f*(right-left);g.beginPath();g.moveTo(left,yy);g.lineTo(right,yy);g.moveTo(xx,top);g.lineTo(xx,bottom);g.stroke();g.fillStyle=muted;g.textAlign='right';g.fillText(Math.round(minY+f*(maxY-minY)),left-6,yy+4);g.fillStyle=amber;g.textAlign='left';g.fillText((minA+f*(maxA-minA)).toFixed(1),right+5,yy+4);g.fillStyle=muted;g.textAlign='center';g.fillText((begin+f*span).toFixed(1)+'s',xx,bottom+17)}
+ g.save();g.beginPath();g.rect(left,top,right-left,bottom-top);g.clip();g.textAlign='left';
+ // 误差带跟随每个样本的目标，与转速共用左轴。
+ if(visible[2]&&data.length){
+  g.beginPath();
+  for(let j=0;j<data.length;j++){const a=data[j],yy=y(a[2]*1.02);if(j)g.lineTo(x(a[0]),yy);else g.moveTo(x(a[0]),yy)}
+  for(let j=data.length-1;j>=0;j--){const a=data[j];g.lineTo(x(a[0]),y(a[2]*.98))}
+  g.closePath();g.fillStyle=dark?'#51c49432':'#288c6725';g.fill()
+ }
+ for(let i=0;i<data.length;i++){
+  const a=data[i];if(!a[4])continue;
+  let j=i;while(j+1<data.length&&data[j+1][4]===a[4])j++;
+  const xx=x(a[0]-.01);
+  g.fillStyle='rgba(212,117,14,'+(.09+.23*a[4]/.12)+')';
+  g.fillRect(xx,top,x(data[j][0])-xx,bottom-top);
+  g.fillStyle=amber;g.fillText('扰动 '+a[4].toFixed(2)+' N·m',Math.max(left,xx)+3,top+13);i=j;
+ }
+ function line(col,fn,color,dash){
+  if(!visible[col]||!data.length)return;
+  g.strokeStyle=color;g.lineWidth=dash?1.6:2;g.setLineDash(dash?[5,4]:[]);g.beginPath();
+  data.forEach((a,j)=>{const xx=x(a[0]),yy=fn(a[col]);if(j)g.lineTo(xx,yy);else g.moveTo(xx,yy)});
+  g.stroke();
+  if(col===1){g.lineTo(x(data.at(-1)[0]),bottom);g.lineTo(x(data[0][0]),bottom);g.closePath();g.fillStyle=dark?'#72b5ff14':'#0969da0d';g.fill()}
+ }
+ line(3,amp,dark?'#ffa451':'#d4750e',false);line(1,y,blue,false);line(2,y,muted,true);
+ const probe=$('probe');probe.hidden=true;
+ if(hover&&data.length&&hover.x>=left&&hover.x<=right&&hover.y>=top&&hover.y<=bottom){
+  const t=begin+(hover.x-left)*span/(right-left);
+  const index=Math.round((t-data[0][0])*100);
+  if(index>=0&&index<data.length){
+   const a=data[index],xx=x(a[0]);g.setLineDash([3,3]);g.strokeStyle=muted;g.lineWidth=1;g.beginPath();
+   g.moveTo(xx,top);g.lineTo(xx,bottom);g.moveTo(left,hover.y);g.lineTo(right,hover.y);g.stroke();
+   probe.hidden=false;probe.textContent=a[0].toFixed(2)+' s\n目标 '+a[2].toFixed(1)+' RPM\n实际 '+a[1].toFixed(2)+' RPM\n电流 '+a[3].toFixed(3)+' A';
+   probe.style.left=Math.max(0,Math.min(w-probe.offsetWidth,hover.x+12))+'px';
+   probe.style.top=Math.max(0,Math.min(h-probe.offsetHeight,hover.y+10))+'px';
+  }
+ }
+ g.restore();
+ if(preview){g.fillStyle=muted;g.textAlign='right';g.fillText('参数预演 · 启动后实时采样',right,16)}
+}
+function render(){
+ draw();if(trial){const state=steps<loadEnd?'加载中':'已卸载';
+ $('loadResult').textContent=state+' · 最低 '+trial.min.toFixed(2)+' RPM　最大跌落 '+Math.max(0,trial.base-trial.min).toFixed(2)+' RPM　卸载后回到 ±2%：'+(steps<loadEnd?'待卸载':trial.recovery===null?'观察中（需保持 0.5 s）':trial.recovery.toFixed(2)+' s')+(trial.conditionsChanged?'（本次测量期间调整过实验条件）':'');
+ }else $('loadResult').textContent='施加负载后显示最低转速、相对加载前的跌幅，以及卸载后的回带时间。';
+ const r=readings();[format(measurement,0),format(plant.i,2),format(r.mean,1),format(r.over,1),format(r.settle,2)].forEach((v,j)=>$('m'+j).textContent=v);
+ $('time').textContent='t = '+(steps/100).toFixed(2)+' s';$('raw').textContent=measurement.toFixed(1);$('lp').textContent=filtered.toFixed(1);
+ $('csv').disabled=count<2;$('record').disabled=count<2;controls()
+}
+function frame(now){
+ if(running&&!document.hidden){
+  if(lastStamp!==null)carry+=Math.min(250,Math.max(0,now-lastStamp))*rate;lastStamp=now;
+  while(carry>=10){advance();carry-=10;dirty=true}
+ }else lastStamp=null;
+ // 控制按累积时间逐个执行，仅将显示刷新限制在约 30 Hz。
+ if(!document.hidden&&(dirty||axisMoving)&&now-lastPaint>=1000/30){render();lastPaint=now;dirty=false}
+ requestAnimationFrame(frame)
+}
+document.addEventListener('visibilitychange',()=>{lastStamp=null;carry=0});new ResizeObserver(()=>dirty=true).observe($('plot'));
+// CSV 导出采样值，PNG 使用当前画布，两种文件都在本机生成。
+function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('csv').onclick=()=>download(new Blob(['\uFEFFtime_s,true_rpm,target_rpm,current_A,load_Nm,voltage_V,encoder_rpm,display_lpf_rpm\r\n'+rows().map(a=>a.map(v=>v.toFixed(6)).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'电机实验采样.csv');
+$('png').onclick=()=>{draw();$('plot').toBlob(b=>{if(b)download(b,preview?'转速参数预演.png':'电机实验波形.png')})};
+$('record').onclick=()=>{const r=readings();$('reportText').value=['直流电机 PID 实验记录',new Date().toLocaleString('zh-CN'),'仿真 '+(steps/100).toFixed(2)+' s，目标 '+target+' RPM','Kp / Ki / Kd = '+params.join(' / ')+'，惯量倍率 '+plant.k,'噪声 '+($('noise').checked?'开':'关')+'，速度前馈 '+($('ff').checked?'开':'关'),'编码器 '+measurement.toFixed(1)+' RPM，电流 '+plant.i.toFixed(2)+' A','近一秒静差 '+format(r.mean,2)+' RPM，超调 '+format(r.over,2)+'%，调节时间 '+format(r.settle,2)+' s','— 表示数据不足或指标尚未成立。'].join('\n');$('msg').textContent='';$('report').showModal()};
+$('close').onclick=()=>$('report').close();
+$('copy').onclick=async()=>{const t=$('reportText');try{await navigator.clipboard.writeText(t.value);$('msg').textContent='已复制实验记录。'}catch{t.select();$('msg').textContent=document.execCommand('copy')?'已复制实验记录。':'记录已选中，可使用系统复制操作。'}};
+
+function signalHint(){
+ const hints={step:'一步到达设定值，观察超调与调节时间。',ramp:'3 秒线性爬升至设定值，观察持续加速时的跟踪误差。',sine:'周期 4 秒，在零与设定值之间往返，观察幅值衰减与相位滞后。'};
+ $('signalHint').textContent=hints[$('signal').value]+($('signal').value==='step'?'':' 此时仅报告跟踪误差，不计算阶跃指标。')
+}
+$('signal').onchange=()=>{signalBase=rows().at(-1)?.[2]??0;signalStart=steps;signalHint();changed()};
+$('speed').onchange=()=>{rate=+$('speed').value;lastStamp=null};
+$('window').onchange=()=>{span=+$('window').value;if(preview)makePreview();dirty=true};
+$('stepOnce').onclick=()=>{if(running)return;preview=false;for(let i=0;i<10;i++)advance();dirty=true};
+document.querySelectorAll('[data-series]').forEach(button=>button.onclick=()=>{
+ const i=+button.dataset.series;visible[i]=!visible[i];button.setAttribute('aria-pressed',visible[i]);dirty=true
+});
+$('plot').onpointermove=e=>{const box=$('plot').getBoundingClientRect();hover={x:e.clientX-box.left,y:e.clientY-box.top};dirty=true};
+$('plot').onpointerleave=()=>{hover=null;dirty=true};
+const scope=document.querySelector('.scope');
+function fullLabel(){const full=!!document.fullscreenElement||scope.classList.contains('fullFallback');$('full').textContent=full?'退出全屏':'全屏';dirty=true}
+$('full').onclick=async()=>{
+ if(scope.classList.contains('fullFallback'))scope.classList.remove('fullFallback');
+ else if(document.fullscreenElement)await document.exitFullscreen();
+ else {try{await scope.requestFullscreen()}catch{scope.classList.add('fullFallback')}}
+ fullLabel()
+};
+document.addEventListener('fullscreenchange',fullLabel);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&document.fullscreenElement===scope){e.preventDefault();document.exitFullscreen().catch(fullLabel);return}
+ if(e.key==='Escape'&&scope.classList.contains('fullFallback')){scope.classList.remove('fullFallback');fullLabel();return}
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||$('report').open||e.target.matches('input,select,textarea,[contenteditable=true]'))return;
+ if(e.code==='Space'){
+  // 聚焦操作按钮时保留浏览器原生空格激活；波形全屏内仍提供启停快捷键。
+  if(e.target.closest('button')&&!document.fullscreenElement&&!scope.classList.contains('fullFallback')&&!['start','stop','stepOnce'].includes(e.target.id))return;
+  e.preventDefault();running?stop():start()
+ }
+ if(e.code==='KeyR')reset();if(e.code==='KeyD')$('dist').click()
+});
+const systemDark=matchMedia('(prefers-color-scheme: dark)');
+function theme(){document.documentElement.toggleAttribute('data-dark',$('theme').value==='dark'||$('theme').value==='auto'&&systemDark.matches);dirty=true}
+$('theme').onchange=theme;systemDark.addEventListener('change',theme);theme();
+
+function paintRails(){
+ document.querySelectorAll('.rail').forEach(rail=>{
+ const input=rail.querySelector('input'),out=rail.querySelector('output'),n=+input.value;
+ const ratio=(n-input.min)/(input.max-input.min);
+ out.value=input.value;out.style.left='clamp(17px,'+(ratio*100)+'%,calc(100% - 17px))';
+ const number=$('number-'+input.id);if(number)number.value=n.toFixed(digits[+input.id.slice(1)])
+ })
+}
+document.querySelectorAll('input[type=range]').forEach(input=>{
+ const rail=document.createElement('div');rail.className='rail';input.before(rail);rail.append(input,document.createElement('output'));rail.lastChild.className='bubble';
+ input.addEventListener('input',paintRails)
+});
+function bindNumber(input,number){
+ number.onchange=()=>{
+  const n=number.valueAsNumber,step=+input.step,min=+input.min,max=+input.max;
+  const notice=$('inputNotice');
+  notice.hidden=Number.isFinite(n)&&n>=min&&n<=max;
+  if(!notice.hidden)notice.textContent=Number.isFinite(n)?'已限制在 '+min+' 至 '+max+' 范围内。':'请输入有限数值，已恢复上次有效值。';
+  if(Number.isFinite(n)){
+   const bounded=Math.max(min,Math.min(max,n));
+   input.value=min+Math.round((bounded-min)/step)*step;
+   input.dispatchEvent(new Event('input'))
+  }
+  number.value=input.value;paintRails()
+ }
+}
+labels.forEach((label,j)=>{
+ const slider=$('k'+j),out=$('v'+j),number=document.createElement('input');
+ number.type='number';number.id='number-'+slider.id;number.min=slider.min;number.max=slider.max;number.step=slider.step;number.setAttribute('aria-label',label+'数值');
+ out.hidden=true;out.after(number);bindNumber(slider,number)
+});
+bindNumber($('target'),$('num'));bindNumber($('torque'),$('torqueNum'));
+$('torque').oninput=()=>{strength=+$('torque').value;$('torqueNum').value=strength.toFixed(2);dirty=true};
+const saveKey='evl.pid.presets.v1',limits=[3,8,.2];
+function readSaved(){
+ try{const list=JSON.parse(localStorage.getItem(saveKey)||'[]');
+ return Array.isArray(list)?list.filter(a=>a&&typeof a.name==='string'&&Array.isArray(a.p)&&a.p.length===3&&a.p.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=limits[i])):[]}
+ catch{return []}
+}
+function listSaved(name){
+ const list=readSaved();$('plist').replaceChildren(...list.map(a=>new Option(a.name,a.name)));
+ if(name)$('plist').value=name;
+ $('useP').disabled=$('delP').disabled=$('plist').disabled=!list.length;return list
+}
+function persist(list,name,msg){try{localStorage.setItem(saveKey,JSON.stringify(list));listSaved(name);$('saveMsg').textContent=msg}catch{$('saveMsg').textContent='浏览器未允许写入本地存储。'}}
+$('saveP').onclick=()=>{const name=$('pname').value.trim();if(!name){$('saveMsg').textContent='请先输入参数组名称。';return}
+ const list=readSaved().filter(a=>a.name!==name);list.push({name,p:params.slice()});persist(list,name,'已保存，同名组会更新。')
+};
+$('useP').onclick=()=>{const a=readSaved().find(a=>a.name===$('plist').value);if(!a){listSaved();return}
+ params=a.p.slice();plant.p=params;if(!params[1])plant.I=0;gainUI();changed();$('saveMsg').textContent='已应用 '+a.name
+};
+$('delP').onclick=()=>persist(readSaved().filter(a=>a.name!==$('plist').value),null,'已删除参数组。');
+listSaved();
+$('sweep').onclick=()=>{
+ const result=$('sweepResult');result.replaceChildren();result.hidden=false;
+ for(const kp of [.01,.03,.10,.30,.60]){
+  const m=motor([kp,params[1],params[2]],plant.k),values=[0];
+  for(let n=0;n<500;n++)values.push(tick(m,target,0,0,$('ff').checked)[0]);
+  const peak=Math.max(...values),height=Math.max(1,1.4*target,peak),sy=v=>58-v/height*54;
+  const points=values.map((v,n)=>(n/5).toFixed(1)+','+sy(v).toFixed(1)).join(' ');
+  const fig=document.createElement('figure');
+  fig.innerHTML='<b>Kp '+kp.toFixed(2)+'</b><svg viewBox="0 0 100 62" role="img" aria-label="五秒阶跃响应"><path stroke="var(--muted)" stroke-dasharray="3 2" d="M0 '+sy(target)+'h100"/><polyline fill="none" stroke="var(--plot)" stroke-width="1.6" points="'+points+'"/></svg><figcaption>超调 '+(target?Math.max(0,(peak-target)*100/target).toFixed(2)+'%':'无阶跃')+'</figcaption>';result.append(fig)
+ }
+};
+const items=Array.from($('guideList').children);
+for(const [i,li] of items.entries()){
+ const box=document.createElement('input');box.type='checkbox';box.hidden=true;box.setAttribute('aria-label','完成第 '+(i+1)+' 步');
+ li.prepend(box);box.onchange=()=>{$('guideDone').hidden=!items.every(item=>item.firstChild.checked)}
+}
+$('guide').onchange=()=>{items.forEach(li=>li.firstChild.hidden=!$('guide').checked);$('guideDone').hidden=!$('guide').checked||!items.every(li=>li.firstChild.checked)};
+const gloss=['','','稳态误差是最近一秒目标减测量的平均值，正值表示转慢了。','超调量是越过目标的最大距离占本次阶跃幅度的百分比。','调节时间从本次改变开始算，进入误差带并连续保持半秒才确认。'];
+document.querySelectorAll('.metric small').forEach((el,i)=>{if(gloss[i]){el.classList.add('term');el.title=gloss[i];el.tabIndex=0}});
+const anti=document.createElement('span');anti.className='term';anti.tabIndex=0;anti.title='电压已经顶到上限或下限时，如果误差还要把输出推得更远，就暂停积分。';anti.textContent='条件积分抗饱和';document.querySelector('.formula').after(anti);
+document.querySelectorAll('button,input,select').forEach(el=>{if(!el.hasAttribute('aria-label')){const label=el.labels?.[0]?.textContent.trim()||el.textContent.trim();if(label)el.setAttribute('aria-label',label)}});
+
+gainUI();freshStats();makePreview();render();requestAnimationFrame(frame);
+</script></body>
+</html>
+
